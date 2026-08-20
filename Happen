@@ -1,0 +1,608 @@
+हाँ। पूरा production-level Instagram/TikTok जैसा Happen एक ही संदेश में देना बहुत बड़ा होगा, लेकिन मैं तुम्हें चलने वाला Happen Flutter starter project दे सकता हूँ, जिसे बाद में Firebase backend, authentication, database, image/video upload आदि से जोड़ सकते हैं।
+Project structure:
+happen/
+├── android/
+├── ios/
+├── lib/
+│   ├── main.dart
+│   ├── models/
+│   │   └── post.dart
+│   ├── screens/
+│   │   ├── home_screen.dart
+│   │   ├── search_screen.dart
+│   │   ├── create_post_screen.dart
+│   │   ├── reels_screen.dart
+│   │   ├── profile_screen.dart
+│   │   └── login_screen.dart
+│   └── widgets/
+│       ├── post_card.dart
+│       └── bottom_nav.dart
+├── assets/
+├── pubspec.yaml
+└── README.md
+1. pubspec.yaml
+name: happen
+description: Happen - Social Media App
+publish_to: "none"
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  image_picker: ^1.1.2
+  video_player: ^2.9.2
+  shared_preferences: ^2.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/
+2. lib/main.dart
+import 'package:flutter/material.dart';
+
+import 'screens/home_screen.dart';
+import 'screens/search_screen.dart';
+import 'screens/create_post_screen.dart';
+import 'screens/reels_screen.dart';
+import 'screens/profile_screen.dart';
+
+void main() {
+  runApp(const HappenApp());
+}
+
+class HappenApp extends StatelessWidget {
+  const HappenApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Happen',
+      theme: ThemeData(
+        brightness: Brightness.light,
+        useMaterial3: true,
+      ),
+      home: const MainScreen(),
+    );
+  }
+}
+
+class MainScreen extends StatefulWidget {
+  const MainScreen({super.key});
+
+  @override
+  State<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends State<MainScreen> {
+  int selectedIndex = 0;
+
+  final screens = const [
+    HomeScreen(),
+    SearchScreen(),
+    CreatePostScreen(),
+    ReelsScreen(),
+    ProfileScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: screens[selectedIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() {
+            selectedIndex = index;
+          });
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.search),
+            label: 'Search',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.add_box_outlined),
+            selectedIcon: Icon(Icons.add_box),
+            label: 'Create',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.play_circle_outline),
+            selectedIcon: Icon(Icons.play_circle),
+            label: 'Reels',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+3. lib/models/post.dart
+class Post {
+  final String username;
+  final String caption;
+  final String imageUrl;
+  int likes;
+
+  Post({
+    required this.username,
+    required this.caption,
+    required this.imageUrl,
+    this.likes = 0,
+  });
+}
+4. lib/widgets/post_card.dart
+import 'package:flutter/material.dart';
+import '../models/post.dart';
+
+class PostCard extends StatefulWidget {
+  final Post post;
+
+  const PostCard({
+    super.key,
+    required this.post,
+  });
+
+  @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  bool liked = false;
+
+  void toggleLike() {
+    setState(() {
+      liked = !liked;
+
+      if (liked) {
+        widget.post.likes++;
+      } else {
+        widget.post.likes--;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      elevation: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            leading: const CircleAvatar(
+              child: Icon(Icons.person),
+            ),
+            title: Text(
+              widget.post.username,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            trailing: IconButton(
+              icon: const Icon(Icons.more_vert),
+              onPressed: () {},
+            ),
+          ),
+
+          AspectRatio(
+            aspectRatio: 1,
+            child: Image.network(
+              widget.post.imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) {
+                return const Center(
+                  child: Icon(Icons.image_not_supported),
+                );
+              },
+            ),
+          ),
+
+          Row(
+            children: [
+              IconButton(
+                onPressed: toggleLike,
+                icon: Icon(
+                  liked
+                      ? Icons.favorite
+                      : Icons.favorite_border,
+                ),
+              ),
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.comment_outlined),
+              ),
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.share_outlined),
+              ),
+            ],
+          ),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              '${widget.post.likes} likes',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              '${widget.post.username} ${widget.post.caption}',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+5. lib/screens/home_screen.dart
+import 'package:flutter/material.dart';
+
+import '../models/post.dart';
+import '../widgets/post_card.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final posts = [
+      Post(
+        username: 'happen_user',
+        caption: 'Welcome to Happen!',
+        imageUrl:
+            'https://picsum.photos/700/700?random=1',
+        likes: 120,
+      ),
+      Post(
+        username: 'creator',
+        caption: 'Share your moments.',
+        imageUrl:
+            'https://picsum.photos/700/700?random=2',
+        likes: 245,
+      ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Happen',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.favorite_border),
+          ),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.message_outlined),
+          ),
+        ],
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(8),
+        itemCount: posts.length,
+        itemBuilder: (context, index) {
+          return PostCard(post: posts[index]);
+        },
+      ),
+    );
+  }
+}
+6. lib/screens/search_screen.dart
+import 'package:flutter/material.dart';
+
+class SearchScreen extends StatelessWidget {
+  const SearchScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Search'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'Search people or posts',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Expanded(
+              child: Center(
+                child: Text('Discover people and content'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+7. lib/screens/create_post_screen.dart
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+class CreatePostScreen extends StatefulWidget {
+  const CreatePostScreen({super.key});
+
+  @override
+  State<CreatePostScreen> createState() =>
+      _CreatePostScreenState();
+}
+
+class _CreatePostScreenState
+    extends State<CreatePostScreen> {
+  final ImagePicker picker = ImagePicker();
+  XFile? selectedImage;
+
+  Future<void> pickImage() async {
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+    );
+
+    if (image != null) {
+      setState(() {
+        selectedImage = image;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Create Post'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            GestureDetector(
+              onTap: pickImage,
+              child: Container(
+                height: 250,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  border: Border.all(),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: selectedImage == null
+                    ? const Center(
+                        child: Icon(
+                          Icons.add_photo_alternate,
+                          size: 60,
+                        ),
+                      )
+                    : Image.network(
+                        selectedImage!.path,
+                        fit: BoxFit.cover,
+                      ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const TextField(
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: 'Write a caption...',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {},
+                child: const Text('Publish'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+एक सुधार: ऊपर Image.network(selectedImage!.path) local gallery image के लिए सही तरीका नहीं है। Android/iOS पर इसे Image.file(File(selectedImage!.path)) से करना चाहिए। इसलिए create_post_screen.dart में dart:io import करके यह बदलाव करें:
+import 'dart:io';
+और:
+Image.file(
+  File(selectedImage!.path),
+  fit: BoxFit.cover,
+)
+8. lib/screens/reels_screen.dart
+import 'package:flutter/material.dart';
+
+class ReelsScreen extends StatelessWidget {
+  const ReelsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: const Text('Reels'),
+      ),
+      body: PageView.builder(
+        scrollDirection: Axis.vertical,
+        itemCount: 5,
+        itemBuilder: (context, index) {
+          return Stack(
+            children: [
+              Container(
+                color: Colors.black,
+                child: Center(
+                  child: Text(
+                    'Happen Reel ${index + 1}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned(
+                right: 20,
+                bottom: 80,
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.favorite_border,
+                      color: Colors.white,
+                      size: 32,
+                    ),
+                    SizedBox(height: 20),
+                    Icon(
+                      Icons.comment,
+                      color: Colors.white,
+                      size: 32,
+                    ),
+                    SizedBox(height: 20),
+                    Icon(
+                      Icons.share,
+                      color: Colors.white,
+                      size: 32,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+9. lib/screens/profile_screen.dart
+import 'package:flutter/material.dart';
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.settings),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          const SizedBox(height: 20),
+
+          const CircleAvatar(
+            radius: 50,
+            child: Icon(
+              Icons.person,
+              size: 50,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          const Text(
+            '@happen_user',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          const Row(
+            mainAxisAlignment:
+                MainAxisAlignment.spaceEvenly,
+            children: [
+              _Stat(title: 'Posts', value: '12'),
+              _Stat(title: 'Followers', value: '250'),
+              _Stat(title: 'Following', value: '180'),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          OutlinedButton(
+            onPressed: () {},
+            child: const Text('Edit Profile'),
+          ),
+
+          const Expanded(
+            child: Center(
+              child: Text('Your posts will appear here'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final String title;
+  final String value;
+
+  const _Stat({
+    required this.title,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(title),
+      ],
+    );
+  }
+}
